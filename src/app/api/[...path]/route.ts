@@ -15,6 +15,18 @@ async function handle(
   try {
     const path = (await params).path;
     const route = req.method + " " + path.join("/");
+    if (
+      req.method === "GET" &&
+      ["login", "logout", "extract"].includes(path[0]) &&
+      path.length === 1
+    ) {
+      const response = send(
+        { error: { code: "METHOD", message: "Use POST for this endpoint." } },
+        405,
+      );
+      response.headers.set("Allow", "POST");
+      return response;
+    }
     let body: unknown;
     if (req.method === "POST") {
       if (
@@ -100,3 +112,13 @@ async function handle(
   }
 }
 export { handle as GET, handle as POST };
+function unsupported(req: Request) {
+  const allow = new URL(req.url).pathname.startsWith("/api/requests")
+    ? "GET, HEAD, POST"
+    : "POST";
+  return Response.json(
+    { error: { code: "METHOD", message: "Unsupported HTTP method." } },
+    { status: 405, headers: { Allow: allow } },
+  );
+}
+export { unsupported as PUT, unsupported as PATCH, unsupported as DELETE };

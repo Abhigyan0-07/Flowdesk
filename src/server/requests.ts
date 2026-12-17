@@ -98,7 +98,7 @@ export async function change(ctx: Session, id: string, input: unknown) {
   const { target, version, comment } = z
     .strictObject({
       target: statuses,
-      version: z.int().positive(),
+      version: z.int().positive().max(2147483647),
       comment: z.string().trim().max(1000).optional(),
     })
     .parse(input);

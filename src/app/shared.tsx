@@ -20,10 +20,11 @@ export async function api(path: string, body?: unknown) {
         }
       : { cache: "no-store" },
   );
-  const data = await res.json();
+  const data = await res.json().catch(() => null);
+  if (!data) throw new Error("Service unavailable. Please retry.");
   if (!res.ok) {
     if (res.status === 401 && path !== "login") location.replace("/login");
-    throw new Error(data.error.message);
+    throw new Error(data.error?.message || "Request failed. Please retry.");
   }
   return data;
 }

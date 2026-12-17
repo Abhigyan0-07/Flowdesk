@@ -37,7 +37,7 @@ For later sessions restart the same Supabase stack and run npm run dev. Stop it 
 | SUPABASE_ANON_KEY | Supabase client key for session and RLS reads |
 | SUPABASE_SERVICE_ROLE_KEY | Privileged server key for mutations, scoped name resolution and offline provisioning |
 | AI_PROVIDER | openai by default, or gemini through its OpenAI-compatible endpoint |
-| AI_MODEL | gpt-4o-mini by default. Set a compatible structured-output model when switching providers |
+| AI_MODEL | Defaults to gpt-5.4-mini for OpenAI or gemini-3.6-flash for Gemini. Remove any previous override when switching providers. |
 | AI_API_KEY | Key for the selected provider |
 | DEMO_PASSWORD | Local seed and tests only, minimum 14 characters |
 | ISOLATED_DEMO | Set to yes only while seeding a disposable hosted project |
@@ -86,5 +86,19 @@ Use the seeded local instance. Playwright starts a production server on port 310
 
 1. Create a fresh hosted Supabase project. Disable public signups. Apply supabase/migrations/20261217000000_flow.sql once in the SQL editor. For later upgrades use versioned migrations.
 2. For isolated demo provisioning, use a separate private environment file with the hosted Supabase variables, ISOLATED_DEMO=yes and a new DEMO_PASSWORD. Run node --env-file=.env.demo scripts/seed.mjs. Keep local settings separate.
-3. Publish main to a public GitHub repository and import it into Vercel with the Next.js preset. Set the three Supabase variables and the selected AI settings in production. Keep seed credentials out of Vercel. Set the Supabase site URL to the HTTPS deployment.
+3. Import [main](https://github.com/Abhigyan0-07/Flowdesk) into Vercel with the Next.js preset. Set the three hosted Supabase variables and the selected AI settings in production. Keep seed credentials out of Vercel. Set the Supabase site URL to the HTTPS deployment.
 4. Before sharing access, configure provider spending limits and deployment rate limits for login and extraction. Verify both roles in separate sessions, cancellation visibility, real AI generation, logout and mobile layout. Share demo credentials privately.
+
+## Assessment verification
+
+The assessment email requires PostgreSQL even though the PRD allows in-memory storage. The local stack runs entirely on Docker and requires no hosted database account. For development without Docker, point the server at a dedicated migrated Supabase sandbox instead. The automated browser suite deliberately requires local Supabase.
+
+For real extraction, create a restricted project key in the [OpenAI dashboard](https://platform.openai.com/api-keys) or [Google AI Studio](https://aistudio.google.com/). Set AI_API_KEY in .env.local and choose AI_PROVIDER=openai or AI_PROVIDER=gemini. Restart the local server on port 3000. The following check uses up to five real provider calls and may incur charges.
+
+```sh
+node --env-file=.env.local scripts/verify-ai.mjs
+```
+
+This check uses the demo Creator, validates the preview shape and intent keywords for laptop, licensing, cloud access, training and travel, and compares request versions before and after. Run it without concurrent edits. It stops on a provider error. Manually check factual accuracy and quantities in the editor as keyword checks cannot establish semantic fidelity. The server rejects empty model results and obvious workflow manipulation. Strict schema validation and separation from mutations protect identity and state even if the model misunderstands a prompt. Provider access and quota failures return 503, unreachable or invalid responses return 502 and timeout returns 504.
+
+Run tests/isolation.sql on the disposable local database only. CI creates temporary identities in a rolled-back transaction to check metadata defaults, private drafts, reviewer isolation, restricted grants and audit visibility. For hosted projects use the read-only queries in scripts/inspect-hosted.sql and the steps in [the delivery checklist](DELIVERY.md).
