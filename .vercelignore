@@ -1,0 +1,7 @@
+.env*
+.next/
+test-results/
+playwright-report/
+supabase/.temp/
+supabase/.branches/
+*.log

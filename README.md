@@ -84,8 +84,8 @@ Use the seeded local instance. Playwright starts a production server on port 310
 
 ## Publishing
 
-1. Create a fresh hosted Supabase project. Disable public signups. Apply supabase/migrations/20261217000000_flow.sql once in the SQL editor. For later upgrades use versioned migrations.
-2. For isolated demo provisioning, use a separate private environment file with the hosted Supabase variables, ISOLATED_DEMO=yes and a new DEMO_PASSWORD. Run node --env-file=.env.demo scripts/seed.mjs. Keep local settings separate.
+1. The assessment database is already migrated and seeded. For a separate fresh Supabase project, disable public signups, check the target and use the versioned CLI migrations in [DELIVERY.md](DELIVERY.md).
+2. Keep Docker settings in .env.local. For hosted use, .env.vercel contains the three Supabase and three AI runtime variables. The existing SUPABASE_ANON_KEY name accepts the publishable key and SUPABASE_SERVICE_ROLE_KEY accepts the server secret key. Store ISOLATED_DEMO=yes and a fresh DEMO_PASSWORD separately in .env.hosted-demo. Only for **initial provisioning of an empty demo**, run node --env-file=.env.vercel --env-file=.env.hosted-demo scripts/seed.mjs. Never rerun the seed on the existing assessment project.
 3. Import [main](https://github.com/Abhigyan0-07/Flowdesk) into Vercel with the Next.js preset. Set the three hosted Supabase variables and the selected AI settings in production. Keep seed credentials out of Vercel. Set the Supabase site URL to the HTTPS deployment.
 4. Before sharing access, configure provider spending limits and deployment rate limits for login and extraction. Verify both roles in separate sessions, cancellation visibility, real AI generation, logout and mobile layout. Share demo credentials privately.
 
