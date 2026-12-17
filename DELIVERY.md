@@ -11,10 +11,19 @@ The original assessment email calls for a deployed database-backed app and struc
 | Draft, submission, reviewer approval or rejection, cancellation | Five Playwright tests against local Supabase including browser checks at 390, 768 and 1440 pixels | Passed locally |
 | Backend state machine and AI contracts | 65 Vitest cases including the 50 role and status combinations | Passed locally |
 | User isolation and concurrency | tests/isolation.sql, e2e/flows.spec.ts and e2e/acceptance.spec.ts | Cross-user SQL checks and both competing decision scenarios passed locally |
-| Audit integrity | scripts/inspect-hosted.sql executed against local PostgreSQL | One demo account per role, zero missing profiles, zero inconsistent audit counts or latest states |
-| AI preview | Mocked success, retry, editing and explicit save. Provider failures simulated in Vitest | Live check stopped at laptop with 503 CONFIG. No real provider result for any of the five scenarios |
+| Audit integrity | scripts/inspect-hosted.sql executed against local PostgreSQL before the live AI run | Zero missing profiles, zero inconsistent audit counts or latest states |
+| Live AI previews | scripts/verify-ai.mjs against the local Next development server and real Gemini | All five scenarios passed strict Zod validation and intent keyword checks on the final run |
+| Creator browser and persistence | scripts/verify-ai-browser.mjs, separate authenticated database read and direct SQL check | Both fields edited, one explicit save, correct owner, DRAFT v1 and a single creation event |
 | Hosted database and URL | Supabase CLI lacked authentication. Vercel account endpoint refused the connection | Blocked. No hosted project, accounts, security checks or deployment verified |
 | Walkthrough | [Recording](FlowDesk-demo.webm) and [30-minute discussion guide](WALKTHROUGH.md) | Chromium played the 1440 × 900 local recording. It shows manual submission, approval and history. It does not demonstrate live AI. |
+
+## Local Gemini evidence
+
+The provider listed gemini-3.6-flash but returned HTTP 503 during generation. The local configuration was switched to gemini-3.5-flash-lite after a successful structured JSON call. The first five-case run had one HTTP 502 for AWS access. A direct check succeeded. The server now retries a short provider 503 once within its existing deadline. The original AWS error did not identify its upstream cause.
+
+On the final run, each response contained only a nonempty title and description within the configured limits. Checks covered a laptop replacement, three Figma licenses, read-only AWS access, accessibility training and Pune train reimbursement. These are targeted keyword checks. No role, ownership, status or version changes occurred during previews.
+
+The independent Chromium run used a separate local Creator and a real laptop request. Both a workflow manipulation prompt and a payload supplying role, owner and status returned 422. The generated preview remained unsaved until the browser clicked Save draft. PostgreSQL confirmed both edits, the original Creator and no submission or review. No simulated AI responses were used for these live checks. Repeat them after deployment with isolated demo data.
 
 ## Finish hosted deployment
 

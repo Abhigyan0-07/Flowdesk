@@ -93,12 +93,15 @@ Use the seeded local instance. Playwright starts a production server on port 310
 
 The assessment email requires PostgreSQL even though the PRD allows in-memory storage. The local stack runs entirely on Docker and requires no hosted database account. For development without Docker, point the server at a dedicated migrated Supabase sandbox instead. The automated browser suite deliberately requires local Supabase.
 
-For real extraction, create a restricted project key in the [OpenAI dashboard](https://platform.openai.com/api-keys) or [Google AI Studio](https://aistudio.google.com/). Set AI_API_KEY in .env.local and choose AI_PROVIDER=openai or AI_PROVIDER=gemini. Restart the local server on port 3000. The following check uses up to five real provider calls and may incur charges.
+For real extraction, create a restricted project key in the [OpenAI dashboard](https://platform.openai.com/api-keys) or [Google AI Studio](https://aistudio.google.com/). Set AI_API_KEY in .env.local and choose AI_PROVIDER=openai or AI_PROVIDER=gemini. Keep the existing Supabase settings. The verified Gemini configuration used AI_MODEL=gemini-3.5-flash-lite. Restart the local server. These optional checks use real API quota. The first requests five previews. The second uses Chromium and saves one edited draft in local Supabase.
 
 ```sh
 node --env-file=.env.local scripts/verify-ai.mjs
+node --env-file=.env.local scripts/verify-ai-browser.mjs
 ```
 
-This check uses the demo Creator, validates the preview shape and intent keywords for laptop, licensing, cloud access, training and travel, and compares request versions before and after. Run it without concurrent edits. It stops on a provider error. Manually check factual accuracy and quantities in the editor as keyword checks cannot establish semantic fidelity. The server rejects empty model results and obvious workflow manipulation. Strict schema validation and separation from mutations protect identity and state even if the model misunderstands a prompt. Provider access and quota failures return 503, unreachable or invalid responses return 502 and timeout returns 504.
+The scripts default to port 3000 and the demo Creator. For a separate local test profile, put VERIFY_PORT, VERIFY_EMAIL and VERIFY_PASSWORD in an ignored .env.verify file and add --env-file=.env.verify before the script path. Run without concurrent edits. The preview check verifies intent keywords and compares the profile ID, request IDs, owners, versions and states before and after. Review factual accuracy in the editor. The browser check validates both edits and the creation history through an independent authenticated database client.
+
+The server rejects empty model results and obvious workflow manipulation. Strict schema validation and separation from mutations protect identity and state even if the model misunderstands a prompt. A provider HTTP 503 can trigger one retry inside the original 25-second deadline. Quota errors are not retried. Provider access, capacity and quota failures return 503, unreachable or invalid responses return 502 and timeout returns 504.
 
 Run tests/isolation.sql on the disposable local database only. CI creates temporary identities in a rolled-back transaction to check metadata defaults, private drafts, reviewer isolation, restricted grants and audit visibility. For hosted projects use the read-only queries in scripts/inspect-hosted.sql and the steps in [the delivery checklist](DELIVERY.md).

@@ -1,7 +1,16 @@
-// Run against the local production build only. No mocked responses or writes.
+// Run against a local Next server only. No mocked responses or writes.
 import assert from "node:assert/strict";
 import { z } from "zod";
-const base = "http://127.0.0.1:3000/api/";
+const port = z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(65535)
+  .parse(process.env.VERIFY_PORT || 3000);
+const base = "http://127.0.0.1:" + port + "/api/";
+const email = process.env.VERIFY_EMAIL || "creator@flowdesk.example";
+const password = process.env.VERIFY_PASSWORD || process.env.DEMO_PASSWORD;
+assert.ok(password, "Local Creator credentials required");
 const cases = [
   [
     "Laptop",
@@ -13,7 +22,7 @@ const cases = [
     "License",
     "Purchase three Figma design software licenses for the design team.",
     /figma/i,
-    /license|licence|seat/i,
+    /(?=.*(?:three|3))(?=.*(?:license|licence|seat))/is,
   ],
   [
     "Infrastructure",
@@ -31,7 +40,7 @@ const cases = [
     "Travel",
     "Reimburse my train travel expenses for the Pune client visit.",
     /pune/i,
-    /reimburs|refund/i,
+    /(?=.*(?:train|rail))(?=.*(?:reimburs|refund))/is,
   ],
 ];
 const request = (path, body, cookie = "") =>
@@ -40,11 +49,11 @@ const request = (path, body, cookie = "") =>
     headers: { "Content-Type": "application/json", cookie },
     body: JSON.stringify(body),
     redirect: "error",
-    signal: AbortSignal.timeout(35000),
+    signal: AbortSignal.timeout(90000),
   });
 const login = await request("login", {
-  email: "creator@flowdesk.example",
-  password: process.env.DEMO_PASSWORD,
+  email,
+  password,
 });
 assert.equal(login.status, 200, "Local creator login failed");
 const cookie = login.headers
@@ -56,7 +65,10 @@ const snapshot = async () => {
   assert.equal(result.status, 200);
   const { profile, items } = await result.json();
   assert.equal(profile.role, "CREATOR");
-  return items.map((r) => r.id + "-" + r.version).sort();
+  return {
+    owner: profile.id,
+    items: items.map((r) => [r.id, r.version, r.status, r.created_by]).sort(),
+  };
 };
 try {
   const before = await snapshot();
@@ -66,7 +78,8 @@ try {
     if (!result.ok) {
       console.error(label, result.status, payload.error?.code);
       process.exitCode = 1;
-      break;
+      if ([401, 403, 503].includes(result.status)) break;
+      continue;
     }
     const parsed = z
       .strictObject({
