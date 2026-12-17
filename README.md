@@ -2,7 +2,13 @@
 
 [![FlowDesk checks](https://github.com/Abhigyan0-07/Flowdesk/actions/workflows/checks.yml/badge.svg)](https://github.com/Abhigyan0-07/Flowdesk/actions/workflows/checks.yml)
 
-FlowDesk routes workplace requests from a private draft to a reviewer decision. The [recorded browser demo](FlowDesk-demo.webm) follows a training request across both roles. See the [30-minute walkthrough](WALKTHROUGH.md) for a guided code review.
+[Open the live application](https://flowdesk-lyart.vercel.app) · [Watch the production walkthrough](https://raw.githubusercontent.com/Abhigyan0-07/Flowdesk/main/FlowDesk-production.mp4) · [Assessment evidence](DELIVERY.md)
+
+FlowDesk routes workplace requests from a private draft to a reviewer decision. In the captioned recording, a Creator uses Gemini to draft a workshop request, edits it and submits it. A Reviewer approves it with a comment. The Creator then checks the decision history. See the [30-minute walkthrough](WALKTHROUGH.md) for a guided code review.
+
+### Evaluator access
+
+Open the live link in two separate browser profiles. Use creator@flowdesk.example in one and reviewer@flowdesk.example in the other, with the password provided privately. No Vercel account is required. Choose **New request → Draft with AI**, describe a fictional request, edit the preview and select **Save draft**. Open the saved draft and submit it. Refresh the Reviewer queue to approve or reject it. Refresh the Creator view to see the outcome. Use only fictional data. Both accounts are shared and completed decisions remain in history.
 
 **Cancellation assumption** — Creators can cancel their own draft or submitted request. Approved, rejected and cancelled requests are terminal. The PRD leaves cancellation after rejection ambiguous. To change this interpretation, update the shared transition map, SQL guard and matrix tests together.
 

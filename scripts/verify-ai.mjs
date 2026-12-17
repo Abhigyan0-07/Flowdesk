@@ -1,4 +1,4 @@
-// Run against a local Next server only. No mocked responses or writes.
+// Real previews only. Production requires explicit opt-in and hosted demo credentials.
 import assert from "node:assert/strict";
 import { z } from "zod";
 const port = z.coerce
@@ -7,7 +7,16 @@ const port = z.coerce
   .min(1)
   .max(65535)
   .parse(process.env.VERIFY_PORT || 3000);
-const base = "http://127.0.0.1:" + port + "/api/";
+const production = process.argv.includes("--production");
+if (production)
+  assert.ok(
+    process.env.ISOLATED_DEMO === "yes" &&
+      process.env.DEMO_PASSWORD &&
+      !process.env.VERIFY_PASSWORD,
+  );
+const base = production
+  ? "https://flowdesk-lyart.vercel.app/api/"
+  : "http://127.0.0.1:" + port + "/api/";
 const email = process.env.VERIFY_EMAIL || "creator@flowdesk.example";
 const password = process.env.VERIFY_PASSWORD || process.env.DEMO_PASSWORD;
 assert.ok(password, "Local Creator credentials required");

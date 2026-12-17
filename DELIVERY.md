@@ -1,5 +1,7 @@
 # FlowDesk assessment handoff
 
+[Live application](https://flowdesk-lyart.vercel.app) · [Public repository](https://github.com/Abhigyan0-07/Flowdesk) · [Captioned production video](https://raw.githubusercontent.com/Abhigyan0-07/Flowdesk/main/FlowDesk-production.mp4) · [Continuous integration](https://github.com/Abhigyan0-07/Flowdesk/actions/workflows/checks.yml)
+
 ## Evidence from December 17, 2026
 
 The original assessment email calls for a deployed database-backed app and structured extraction. These take precedence over the PRD's allowance for in-memory storage. The PRD does not resolve cancellation after rejection. This implementation treats rejection as terminal. Local testing used Docker for Supabase.
@@ -15,8 +17,30 @@ The original assessment email calls for a deployed database-backed app and struc
 | Live AI previews | scripts/verify-ai.mjs against the local Next development server and real Gemini | All five scenarios passed strict Zod validation and intent keyword checks on the final run |
 | Creator browser and persistence | scripts/verify-ai-browser.mjs, separate authenticated database read and direct SQL check | Both fields edited, one explicit save, correct owner, DRAFT v1 and a single creation event |
 | Hosted database | FlowDesk in eu-west-1, migration 20261217000000, email sign-in and explicit API privileges | Both accounts, all five transitions, access restrictions, concurrent decisions and Gemini verified through a local production build connected to hosted Supabase |
-| Public application | Vercel API connection failed | Deployment, HTTPS Auth site URL and public browser verification pending |
-| Walkthrough | [Recording](FlowDesk-demo.webm) and [30-minute discussion guide](WALKTHROUGH.md) | Chromium played the 1440 × 900 local recording. It shows manual submission, approval and history. It does not demonstrate live AI. |
+| Public application | Fresh Chromium context reached the Vercel login page over HTTPS with HTTP 200 | No Vercel login prompt. Both hosted users signed in and were routed to their own workspaces. Supabase Auth site URL updated to the live origin. |
+| Walkthrough | [Production recording](FlowDesk-production.mp4) and [30-minute discussion guide](WALKTHROUGH.md) | Silent, captioned 1440 × 900 recording shows real extraction, editing, saving, submission, approval with comment and the Creator timeline. |
+
+## Final public acceptance checks
+
+Tests ran against the public URL on December 17, 2026. They created fictional records. Counts below are a snapshot and change as evaluators use the shared accounts.
+
+| Original PRD or email requirement | Evidence and outcome |
+| --- | --- |
+| User and request entities | Hosted UUIDs, trusted profile roles, title, description, status and created_by foreign key. Hosted account IDs matched the authenticated API profiles. |
+| Story 1 — private draft | Creator saved a version-one DRAFT. Missing fields, whitespace-only title, oversized description and supplied owner or status returned 422. Reviewer creation returned 403 and draft lookup returned 404. |
+| Story 2 — submission | Owner submitted a draft. The Reviewer could then read it. Invalid and repeated actions were rejected. |
+| Story 3 — approval and rejection | Both decisions succeeded separately. Creator decisions returned 403. A stale version returned 409. Concurrent decisions produced 200 and 409 with exactly one recorded decision. |
+| Story 4 — cancellation | Draft and submitted cancellation succeeded. Reviewer cancellation was forbidden. Terminal requests could not be changed. Rejection is terminal by documented assumption. |
+| Role and ownership enforcement | A rolled-back hosted SQL fixture verified another Creator could neither read the draft and history nor submit or cancel it. Anonymous API access returned 401. Logout ended browser access. |
+| Retrieval and structured errors | GET collection and detail carried persisted records. Invalid JSON bytes returned 400, unsupported PATCH returned 405 and schema errors returned 422. |
+| Persistence and atomic history | An independent Supabase read matched the winning version, owner and decision. After the recording, 18 requests and 47 history events had zero version or final-state mismatches. |
+| Structured LLM extraction | Five live HTTP previews passed Zod and targeted intent checks without changing ownership or versions. The recording captured a separate editable workshop preview and the final three-event history. |
+| Responsive dashboard | Both roles opened, searched and inspected details at 1440 × 900, 768 × 1024 and 390 × 844 in Chromium without horizontal overflow. Secure, HttpOnly, SameSite=Lax session cookies were present. |
+| Next.js App Router, TypeScript, API routes and Zod | src/app/api/[...path]/route.ts dispatches HTTP requests. src/server separates authentication, data access and extraction. src/domain/workflow.ts centralizes transitions. The SQL guard protects writes independently. |
+| Local operation and design decisions | README covers installation, configuration, assumptions and design. The PRD allows in-memory storage and requests local operation without extra infrastructure. The email explicitly requires PostgreSQL. The reproducible local database uses Docker, or a separate hosted sandbox can supply the database. Real extraction requires provider access. |
+| Public source, meaningful commits, deployment, demo and technical discussion | See links above, repository history and WALKTHROUGH.md. Submit through the official form only after owner approval. |
+
+The deployed runtime was checked through actual sign-in, protected reads, writes and live extraction. The Vercel dashboard values and exact model identifier were not independently inspected. The intended server settings are listed in README. Thirteen distinct served HTML and JavaScript resources were checked for known secrets. A local history scan checked reachable commits for configured keys, passwords and common secret patterns. These checks do not prove absence of every possible credential.
 
 ## Local Gemini evidence
 
@@ -51,7 +75,7 @@ node --env-file=.env.vercel --env-file=.env.hosted-demo scripts/verify-hosted.mj
 
 ## Deployment runbook
 
-Steps 1–4 are complete for the assessment database. Start at step 5 for the existing installation.
+The existing installation is provisioned. Steps 1–5 describe recreating it on an empty project. For repeat checks against the live deployment, use steps 6–8. Passing --production to scripts/verify-hosted.mjs explicitly targets the public deployment and creates five audited requests. The same flag on scripts/verify-ai.mjs runs live previews using demo credentials and provider quota.
 
 1. Authenticate with npx supabase login. Select a dedicated empty free project, preferably in Mumbai if available. Disable new user registration in Authentication. Do not reuse a database containing unrelated users. The initial migration provisions profiles for existing users.
 2. With the repository's installed CLI, run the commands below. Verify the project reference and review the migration list before pushing. An empty project should show only 20261217000000_flow.sql pending. Skip the push if already applied. Investigate any drift before proceeding.

@@ -9,17 +9,20 @@ assert.ok(
   env.ISOLATED_DEMO === "yes" && env.DEMO_PASSWORD && /^[a-z]{20}$/.test(ref),
 );
 assert.ok(env.SUPABASE_URL === "https://" + ref + ".supabase.co");
-const baseURL = "http://127.0.0.1:3110";
+const baseURL = process.argv.includes("--production")
+  ? "https://flowdesk-lyart.vercel.app"
+  : "http://127.0.0.1:3110";
 const c = await request.newContext({ baseURL }),
   r = await request.newContext({ baseURL });
 const path = "/api/requests";
 let stage = "session checks";
 const payload = async (reply, status = 200) => {
-  if (reply.status() !== status) throw Error("HTTP " + reply.status());
+  if (reply.status() !== status)
+    throw Error("HTTP " + reply.status() + " expected " + status);
   return reply.json();
 };
 const post = async (ctx, url, data, status) =>
-  payload(await ctx.post(url, { data }), status);
+  payload(await ctx.post(url, { data, maxRedirects: 0 }), status);
 const change = (ctx, id, target, version, status) =>
   post(ctx, path + "/" + id, { target, version }, status);
 const get = (ctx, id, status) =>
@@ -75,6 +78,21 @@ try {
     title: "Conference registration",
     description: "Fictional travel",
   };
+  for (const data of [
+    {},
+    { ...sample, title: "   " },
+    { ...sample, description: "x".repeat(5001) },
+  ]) {
+    const error = await post(c, path, data, 422);
+    assert.equal(error.error.code, "VALIDATION");
+  }
+  const malformed = await c.post(path, {
+    data: Buffer.from("{"),
+    headers: { "content-type": "application/json" },
+  });
+  assert.equal((await payload(malformed, 400)).error.code, "JSON");
+  assert.equal((await payload(await c.patch(path), 405)).error.code, "METHOD");
+  console.log("Structured 400, 405, 422 errors passed");
   await post(r, path, sample, 403);
   await post(c, path, { ...sample, created_by: reviewer }, 422);
   await post(c, path, { ...sample, status: "SUBMITTED" }, 422);
@@ -137,6 +155,17 @@ try {
   console.log(
     "Competing decisions returned 200 and 409. One decision committed.",
   );
+  const { data: persisted } = await admin
+    .from("requests")
+    .select("status,version,created_by")
+    .eq("id", id)
+    .single();
+  assert.deepEqual(persisted, {
+    status: final.status,
+    version: 3,
+    created_by: owner,
+  });
+  console.log("Hosted persistence verified independently");
 } catch (e) {
   console.error(
     "Failed at",
