@@ -1,5 +1,7 @@
 # FlowDesk
 
+[![FlowDesk checks](https://github.com/Abhigyan0-07/Flowdesk/actions/workflows/checks.yml/badge.svg)](https://github.com/Abhigyan0-07/Flowdesk/actions/workflows/checks.yml)
+
 FlowDesk routes workplace requests from a private draft to a reviewer decision. The [recorded browser demo](FlowDesk-demo.webm) follows a training request across both roles. See the [30-minute walkthrough](WALKTHROUGH.md) for a guided code review.
 
 **Cancellation assumption** — Creators can cancel their own draft or submitted request. Approved, rejected and cancelled requests are terminal. The PRD leaves cancellation after rejection ambiguous. To change this interpretation, update the shared transition map, SQL guard and matrix tests together.
